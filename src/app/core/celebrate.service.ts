@@ -247,27 +247,42 @@ export class CelebrateService implements OnDestroy {
     });
   }
 
+  /** Game Plan's own sound, a kalimba-like pluck: a sine with a quiet inharmonic overtone (5.4x, like a struck
+   *  tine) and a fast decay. A small win is two notes a fifth apart (D5, A5); a big one runs up the D pentatonic and
+   *  ends on a held D6 + A6. Deliberately unlike the bright rising C-major triangle arpeggio that other apps and
+   *  systems use for "done". */
   chime(big: boolean) {
     if (!this.soundOn()) return;
     try {
       this.actx ??= new AudioContext();
       const ctx = this.actx;
-      const notes = big ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568] : [659.25, 783.99, 1046.5];
-      notes.forEach((f, i) => {
-        const o = ctx.createOscillator(),
-          g = ctx.createGain(),
-          t0 = ctx.currentTime + i * (big ? 0.09 : 0.07);
-        o.type = 'triangle';
-        o.frequency.value = f;
-        g.gain.setValueAtTime(0, t0);
-        g.gain.linearRampToValueAtTime(big ? 0.16 : 0.12, t0 + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.001, t0 + (big ? 0.9 : 0.5));
-        o.connect(g).connect(ctx.destination);
-        o.start(t0);
-        o.stop(t0 + 1);
+      const notes = big ? [587.33, 659.25, 739.99, 880, 987.77, [1174.66, 1760]] : [587.33, 880];
+      notes.forEach((n, i) => {
+        const t0 = ctx.currentTime + i * (big ? 0.085 : 0.11);
+        const last = big && i === notes.length - 1;
+        for (const f of [n].flat()) this.pluck(ctx, f, t0, last ? 1.4 : 0.45, big ? 0.14 : 0.13);
       });
     } catch {
       /* no audio */
+    }
+  }
+
+  private pluck(ctx: AudioContext, f: number, t0: number, decay: number, peak: number) {
+    for (const [mult, level] of [
+      [1, 1],
+      [5.4, 0.18],
+    ]) {
+      const o = ctx.createOscillator(),
+        g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = f * mult;
+      g.gain.setValueAtTime(0, t0);
+      g.gain.linearRampToValueAtTime(peak * level, t0 + 0.006);
+      // the overtone dies away much faster than the note, as on a real tine
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + (mult === 1 ? decay : 0.12));
+      o.connect(g).connect(ctx.destination);
+      o.start(t0);
+      o.stop(t0 + decay + 0.05);
     }
   }
 }
