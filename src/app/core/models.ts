@@ -51,6 +51,8 @@ export type Change = Shape<Api<'ChangeOut'>, 'at' | 'type', 'from' | 'to' | 'ext
   extra?: any;
 };
 /* eslint-enable @typescript-eslint/no-explicit-any */
+/** A bill on the Bills card, from the budget dashboard; `taskId` is its to-do in the plan. */
+export type Bill = Shape<Api<'BillOut'>, 'name' | 'due' | 'state' | 'taskId'>;
 export type Note = Shape<Api<'NoteOut'>, 'id' | 'at' | 'text' | 'status'>;
 export type Award = Shape<Api<'AwardOut'>, 'id' | 'earnedAt'>;
 export type RuntimeConfig = Api<'RuntimeConfig'>;
@@ -121,4 +123,6 @@ export interface Bootstrap {
   awards: Record<string, Award>;
   changes: Change[];
   notes: Note[];
+  /** missing from older saved demo data */
+  bills?: Bill[];
 }

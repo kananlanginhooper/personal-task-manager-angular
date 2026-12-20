@@ -13,6 +13,7 @@ import { DISPLAY, LITE, REFRESH_MS } from './core/display';
 import { todayIso } from './shared/format';
 import { PlanStore } from './core/plan-store';
 import { ChangeLogComponent } from './features/activity/change-log.component';
+import { BillsComponent } from './features/activity/bills.component';
 import { ComingUpComponent } from './features/activity/coming-up.component';
 import { RecentWinsComponent } from './features/activity/recent-wins.component';
 import { BoardComponent } from './features/board/board.component';
@@ -57,6 +58,7 @@ import { restTooltips } from './shared/rest-tooltips';
     GoalsPanelComponent,
     NotesPanelComponent,
     TrophyShelfComponent,
+    BillsComponent,
     ComingUpComponent,
     RecentWinsComponent,
     ChangeLogComponent,

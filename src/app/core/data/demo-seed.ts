@@ -11,6 +11,29 @@ export function demoSeed(): Bootstrap {
     ({ id: `demo-${++n}`, start: null, done: false, origEst: p.est, area: 'home', ...p }) as Task;
 
   const tasks: Task[] = [
+    t({
+      id: 'demo-bill-car',
+      title: 'Pay Car insurance · $118',
+      date: today,
+      start: null,
+      est: 5,
+      kind: 'bill',
+      note: `Was due ${addDays(today, -2)}`,
+    }),
+    t({
+      id: 'demo-bill-phone',
+      title: 'Pay Phone · $45',
+      date: addDays(today, 3),
+      est: 5,
+      kind: 'bill',
+    }),
+    t({
+      id: 'demo-bill-tv',
+      title: 'Pay Streaming · $15.99',
+      date: addDays(today, 6),
+      est: 5,
+      kind: 'bill',
+    }),
     t({ title: 'Sort the junk drawer', date: addDays(today, -1), start: '19:00', est: 20 }),
     t({
       title: 'Pay the electric bill',
@@ -356,6 +379,37 @@ export function demoSeed(): Bootstrap {
     ],
     awards: {},
     changes: [],
+    // the Bills card (the live app reads these from the budget dashboard); the overdue one has its to-do above
+    bills: [
+      {
+        name: 'Car insurance',
+        amount: 118,
+        due: addDays(today, -2),
+        state: 'overdue',
+        taskId: 'demo-bill-car',
+      },
+      {
+        name: 'Phone',
+        amount: 45,
+        due: addDays(today, 3),
+        state: 'due',
+        taskId: 'demo-bill-phone',
+      },
+      {
+        name: 'Streaming',
+        amount: 15.99,
+        due: addDays(today, 6),
+        state: 'check',
+        taskId: 'demo-bill-tv',
+      },
+      {
+        name: 'Rent',
+        amount: 1250,
+        due: addDays(today, 11),
+        state: 'due',
+        taskId: 'demo-bill-rent',
+      },
+    ],
     notes: [
       {
         id: 'n1',

@@ -11,6 +11,7 @@ function whenIdle(fn: () => void) {
 import {
   Area,
   Award,
+  Bill,
   Bootstrap,
   Change,
   HabitDef,
@@ -56,6 +57,7 @@ export class PlanStore {
   readonly awards = signal<Record<string, Award>>({});
   readonly changes = signal<Change[]>([]);
   readonly notes = signal<Note[]>([]);
+  readonly bills = signal<Bill[]>([]);
   readonly weekStart = signal(mondayOf(todayIso()));
   readonly freshTrophy = signal<string | null>(null);
   /** Open task editor: an existing task, or a new one on `date`. */
@@ -95,6 +97,7 @@ export class PlanStore {
       this.awards.set(b.awards);
       this.changes.set(b.changes);
       this.notes.set(b.notes);
+      this.bills.set(b.bills ?? []);
       this.loaded.set(true);
       this.error.set(null);
       document.title = b.settings?.appTitle || 'Game Plan';

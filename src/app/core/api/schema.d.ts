@@ -384,6 +384,24 @@ export interface components {
             earnedAt: string;
         };
         /**
+         * BillOut
+         * @description A bill on the Bills card, from the budget dashboard (services/bills.py).
+         */
+        BillOut: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount?: number | null;
+            /** Due */
+            due: string;
+            /** State */
+            state: string;
+            /** Category */
+            category?: string | null;
+            /** Taskid */
+            taskId: string;
+        };
+        /**
          * BootstrapOut
          * @description Everything the page needs to draw itself, in one call. Keys are already camelCase.
          */
@@ -420,6 +438,11 @@ export interface components {
             changes: components["schemas"]["ChangeOut"][];
             /** Notes */
             notes: components["schemas"]["NoteOut"][];
+            /**
+             * Bills
+             * @default []
+             */
+            bills: components["schemas"]["BillOut"][];
         };
         /** ChangeIn */
         ChangeIn: {
