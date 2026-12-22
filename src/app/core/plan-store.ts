@@ -33,6 +33,8 @@ export { total };
 export const isPiece = (t: Task) => !!t.splitFrom || / \(part \d+\)$/.test(t.title);
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** a day's plan ends here: a rebuild never starts a task that would run past it */
+const MIDNIGHT = 24 * 60;
 
 /** Page state. Every action saves through the DataSource, then updates the signals. */
 @Injectable({ providedIn: 'root' })
@@ -312,8 +314,16 @@ export class PlanStore {
     const r = await this.run(() => this.ds.skipTask(t.id, reason));
     if (r) this.replaceTask(r);
   }
+  /** Where a task added at the end of a day would start: after its last timed task, on a 5-minute mark. */
+  endOf(date: string): number {
+    const last = this.tasksOn(date)
+      .filter((x) => x.start)
+      .reduce((m, x) => Math.max(m, toMin(x.start)! + total(x)), this.dayStart(date) + 15);
+    return Math.ceil(last / 5) * 5;
+  }
   /**
-   * Move each missed task to the lightest upcoming evening. Anything over 30 minutes is split first, unless it is
+   * Move each missed task to the lightest upcoming evening that still has room for it before midnight; when the
+   * week is full it goes to the first later day with room. Anything over 30 minutes is split first, unless it is
    * already a piece of a split, and both halves are placed.
    */
   async rebuild(at: { x: number; y: number }) {
@@ -324,12 +334,6 @@ export class PlanStore {
     }
     const queue = [...this.overdue()];
     for (let t = queue.shift(); t; t = queue.shift()) {
-      let cands = Object.keys(load);
-      if (t.closeBy) cands = cands.filter(isWeekend);
-      if (!cands.length) cands = [addDays(mondayOf(this.today), 13)];
-      const best = cands.sort(
-        (a, b) => load[a] / this.capacityOf(a) - load[b] / this.capacityOf(b),
-      )[0];
       if (t.est > 30 && !t.closeBy && !isPiece(t)) {
         const id = t.id;
         const r = await this.run(() => this.ds.splitTask(id, 'rebuild: big task split'));
@@ -339,12 +343,20 @@ export class PlanStore {
           queue.push(r[1]);
         }
       }
-      const last = this.tasksOn(best)
-        .filter((x) => x.start)
-        .reduce((m, x) => Math.max(m, toMin(x.start)! + total(x)), this.dayStart(best) + 15);
-      const start = t.closeBy ? '11:00' : fromMin(Math.round(last / 5) * 5);
+      const need = total(t);
+      const fits = (d: string) => (t.closeBy ? isWeekend(d) : this.endOf(d) + need <= MIDNIGHT);
+      let cands = Object.keys(load).filter(fits);
+      for (let i = 7; !cands.length && i < 120; i++) {
+        const d = addDays(this.today, i);
+        if (fits(d)) cands = [d];
+      }
+      if (!cands.length) cands = [addDays(mondayOf(this.today), 13)];
+      const best = cands.sort(
+        (a, b) => (load[a] ?? 0) / this.capacityOf(a) - (load[b] ?? 0) / this.capacityOf(b),
+      )[0];
+      const start = t.closeBy ? '11:00' : fromMin(Math.min(this.endOf(best), MIDNIGHT - 5));
       await this.move(t, best, start, 'replan', 'missed its day');
-      load[best] = (load[best] ?? 0) + total(t);
+      load[best] = (load[best] ?? 0) + need;
     }
     this.fx.celebrate('Week rebuilt. Re-planning is the skill, not failure.', at, false);
   }

@@ -5,7 +5,7 @@ import { DemoDataSource } from './data/demo-data-source';
 import { Task } from './models';
 import { PlanStore } from './plan-store';
 import { CelebrateService } from './celebrate.service';
-import { addDays, todayIso } from '../shared/format';
+import { addDays, toMin, todayIso } from '../shared/format';
 
 const task = (over: Partial<Task>): Task => ({
   id: 't',
@@ -104,5 +104,31 @@ describe('PlanStore missed tasks', () => {
     expect(car.length).toBe(1);
     expect(car[0].date >= store.today).toBeTrue();
     expect(store.overdue()).toEqual([]);
+  });
+
+  it('never starts a rebuilt task past midnight, even when the whole week is full', async () => {
+    // every day of the coming week is booked until 23:50
+    for (let i = 0; i < 7; i++) {
+      await ds.addTask({
+        title: `Busy ${i}`,
+        date: addDays(todayIso(), i),
+        start: '08:00',
+        est: 950,
+        area: null,
+      });
+    }
+    const titles = ['Call the bank', 'Mail the card', 'Return the book'];
+    for (const title of titles) {
+      await ds.addTask({ title, date: yesterday, start: null, est: 20, area: null });
+    }
+    await store.load();
+    await store.rebuild({ x: 0, y: 0 });
+
+    const moved = store.tasks().filter((t) => titles.includes(t.title));
+    expect(moved.length).toBe(3);
+    for (const t of moved) {
+      expect(t.date >= addDays(store.today, 7)).toBeTrue();
+      expect(toMin(t.start)! + t.est).toBeLessThanOrEqual(24 * 60);
+    }
   });
 });
